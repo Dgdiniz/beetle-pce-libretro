@@ -759,6 +759,8 @@ int HuC6280::StateAction(StateMem *sm, const unsigned load, const bool data_only
 
 		SFVARN(next_event, "next_event"),
 		SFVARN(next_user_event, "next_user_event"),
+		// The cycles the frame left over, which every chip counts from.
+		SFVARN(timestamp, "timestamp"),
 
 		SFVAR(IODataBuffer),
 		SFEND
@@ -771,6 +773,8 @@ int HuC6280::StateAction(StateMem *sm, const unsigned load, const bool data_only
 		speed &= 0x01;
 		if(timer_div < 1)
 			timer_div = 1;
+		// Between frames the timer counts from the CPU's own time.
+		timer_lastts = timestamp;
 		//
 		PC = tmp_PC;
 

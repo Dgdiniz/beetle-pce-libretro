@@ -774,6 +774,9 @@ int PCE_PSG::StateAction(StateMem *sm, const unsigned load, const bool data_only
 			SFVARN(pt->noisecount, "noisecount"),
 			SFVARN(pt->lfsr, "lfsr"),
 			SFARRAY32N(pt->vl, 2, "vl"), // TODO
+			// The level last written to the sound buffers, which the next
+			// difference is drawn from.
+			SFARRAY32N(pt->blip_prev_samp, 2, "blip_prev_samp"),
 			SFEND
 		};
 		tmpstr[3] = '0' + ch;

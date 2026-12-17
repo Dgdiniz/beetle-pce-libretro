@@ -652,6 +652,27 @@ int StateAction(StateMem *sm, int load, int data_only)
 	ret &= INPUT_StateAction(sm, load, data_only);
 	ret &= HuC_StateAction(sm, load, data_only);
 	
+	// The sound buffers keep, between frames, the samples and the position
+	// the resampler goes on from, and the filters' memory: without them the
+	// frames after a loaded state sound different from those after the save.
+	for(unsigned ch = 0; ch < 2; ch++)
+		if(HRBufs[ch])
+			HRBufs[ch]->StateAction(sm, load, data_only, ch ? "HRBUF1" : "HRBUF0", 0);
+
+	// A state is taken between frames, where each chip counts from the cycles
+	// the frame left over: the chips count from the loaded ones, not from
+	// those of the last frame run.
+	if(load)
+	{
+		const int32 ts = HuCPU.Timestamp();
+
+		vce->ResetTS(ts);
+		psg->ResetTS(ts / 3);
+		HuC_ResetTS(ts);
+		if(PCE_IsCD)
+			PCECD_ResetTS(ts);
+	}
+
 	return ret;
 }
 

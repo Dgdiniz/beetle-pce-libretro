@@ -1720,11 +1720,14 @@ int SCSICD_StateAction(StateMem* sm, const unsigned load, const bool data_only, 
   din->read_pos &= din->size - 1;
   din->write_pos = (din->read_pos + din->in_count) & (din->size - 1);
 
-  if(load < 0x0935)
-   cdda.CDDADiv /= 2;
-
-  if(cdda.CDDADiv <= 0)
-   cdda.CDDADiv = 1;
+  // The counter is kept as saved. Mednafen converted a state of a version
+  // before 0.9.35 here (half the count, and one for a count of zero or
+  // less), but this port writes 931 as the version of every state it saves
+  // (MEDNAFEN_VERSION_NUMERIC in the makefile), which reads as older than
+  // 0x0935: the conversion ran on every load and moved the next CD audio
+  // sample, so the frames after a load were not the ones that followed the
+  // save. No state this port writes needs it, and a count of zero or less is
+  // what the counter holds once playback stopped in the middle of a frame.
 
   cdda.OversamplePos &= 0x1F;
 

@@ -263,6 +263,20 @@ void RavenBuffer::Finish(unsigned count)
  memset(&BB[OwlBuffer::HRBUF_OVERFLOW_PADDING], 0, count * sizeof(BB[0]));
 }
 
+void RavenBuffer::StateAction(StateMem* sm, const unsigned load, const bool data_only, const char* sname)
+{
+ SFORMAT StateRegs[] =
+ {
+  SFARRAY32(BB, OwlBuffer::HRBUF_OVERFLOW_PADDING),
+  SFVAR(accum),
+  SFARRAY64(filter_state, 2),
+  SFEND
+ };
+
+ // A state written without the section leaves the buffer as it is.
+ MDFNSS_StateAction(sm, load, data_only, StateRegs, sname, false);
+}
+
 
 
 static void kaiser_window( double* io, int count, double beta )

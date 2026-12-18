@@ -78,6 +78,11 @@ class RavenBuffer
  void Process(unsigned count, bool integrate = true, uint32 lp_shift = 0);
  void Finish(unsigned count);
 
+ // Between frames the buffer holds what was written past the end of the
+ // last one (the first HRBUF_OVERFLOW_PADDING samples; the rest is zero),
+ // which the next frame mixes in, and the integrator's and filter's memory.
+ void StateAction(StateMem* sm, const unsigned load, const bool data_only, const char* sname);
+
  friend class OwlBuffer;
 
  private:

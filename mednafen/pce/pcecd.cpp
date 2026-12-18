@@ -1139,6 +1139,19 @@ static int ADPCM_StateAction(StateMem *sm, const unsigned load, const bool data_
 
 	int ret = MDFNSS_StateAction(sm, load, data_only, StateRegs, "APCM", false);
 
+	// The ADPCM's output filters, which each sample is drawn through: in a
+	// section of their own, so a state written without them loads as before
+	// and leaves them as they are.
+	SFORMAT FilterRegs[] =
+	{
+		SFVAR(ADPCM.integrate_accum),
+		SFVAR(ADPCM.lp1p_fstate),
+		SFARRAY64(ADPCM.lp2p_fstate, 3),
+		SFEND
+	};
+
+	MDFNSS_StateAction(sm, load, data_only, FilterRegs, "APCMFILT", false);
+
 	if(load)
 	{
 		ad_ref_index %= 49;

@@ -659,6 +659,15 @@ int StateAction(StateMem *sm, int load, int data_only)
 		if(HRBufs[ch])
 			HRBufs[ch]->StateAction(sm, load, data_only, ch ? "HRBUF1" : "HRBUF0", 0);
 
+	// The CD's sound, CD audio and ADPCM, is written into buffers of its own
+	// that each frame mixes into those above; what it wrote past the end of
+	// a frame goes into the next one, so a state keeps it too.
+	if(ADPCMBuf)
+		ADPCMBuf->StateAction(sm, load, data_only, "ADPCMBUF");
+	for(unsigned ch = 0; ch < 2; ch++)
+		if(CDDABufs[ch])
+			CDDABufs[ch]->StateAction(sm, load, data_only, ch ? "CDDABUF1" : "CDDABUF0");
+
 	// A state is taken between frames, where each chip counts from the cycles
 	// the frame left over: the chips count from the loaded ones, not from
 	// those of the last frame run.

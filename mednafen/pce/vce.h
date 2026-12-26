@@ -86,6 +86,10 @@ public:
 	void SetCDEvent(const int32 cycles);
 
 	int32 SyncReal(const int32 timestamp);
+
+	// For a frontend that shows and changes the memories of the video chips. The SuperGrafx has two VDCs.
+	INLINE VDC *GetVDC(unsigned chip) { return((chip < chip_count) ? &vdc[chip] : NULL); }
+	INLINE uint16 *GetColorTable(void) { return(color_table); }	// 0x200 colours of 9 bits.
 	
 	//
 	//
@@ -162,5 +166,7 @@ private:
 
 	VDC vdc[2];
 };
+
+extern VCE *vce;
 
 #endif

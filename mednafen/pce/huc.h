@@ -34,5 +34,6 @@ extern uint8 *TsushinRAM;
 extern uint8 *PopRAM;
 extern uint8 SaveRAM[2048];
 extern uint8 *CDRAM;
+extern uint8 *SysCardRAM;
 
 #endif

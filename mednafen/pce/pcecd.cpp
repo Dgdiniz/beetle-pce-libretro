@@ -307,6 +307,11 @@ void ADPCM_PeekRAM(uint32 Address, uint32 Length, uint8 *Buffer)
 	}
 }
 
+uint8 *ADPCM_GetRAM(void)
+{
+	return ADPCM.RAM;
+}
+
 void ADPCM_PokeRAM(uint32 Address, uint32 Length, const uint8 *Buffer)
 {
 	while(Length--)

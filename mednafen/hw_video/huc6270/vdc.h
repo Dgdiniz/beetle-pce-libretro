@@ -289,6 +289,20 @@ public:
 		return(SAT[Address]);
 	}
 
+	// The chip's own memory, for a frontend that shows and changes it. What is written through these is drawn
+	// after DecodeVRAM(): the tiles are kept decoded too.
+	INLINE uint16 *GetVRAM(void) { return(VRAM); }
+	INLINE uint32 GetVRAMSize(void) const { return(VRAM_Size); }	// In 16-bit words.
+	INLINE uint16 *GetSAT(void) { return(SAT); }
+	INLINE void DecodeVRAM(void)
+	{
+		for(uint32 A = 0; A < VRAM_Size; A++)
+		{
+			if(!(A & 8))
+				FixTileCache(A);
+		}
+	}
+
 	INLINE void PokeVRAM(uint16 Address, const uint16 Data)
 	{
 		if(Address < VRAM_Size)

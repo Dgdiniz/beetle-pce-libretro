@@ -1368,6 +1368,59 @@ static void check_variables(bool loaded)
       SettingsChanged();
 }
 
+/* Each memory the game may use, in the order a frontend shows them: those the
+ * processor sees, at the physical address of their first bank, then each
+ * chip's own, which the processor reaches through the chip alone. */
+static void set_memory_maps(void)
+{
+   struct retro_memory_descriptor descs[10];
+   struct retro_memory_map map;
+   unsigned n     = 0;
+   VDC *first     = vce->GetVDC(0);
+   VDC *second    = vce->GetVDC(1);
+   uint8 *adpcm   = PCE_IsCD ? ADPCM_GetRAM() : NULL;
+
+   memset(descs, 0, sizeof(descs));
+
+#define MEMORY(kind, data, address, size, name) do { \
+      descs[n].flags     = (kind); \
+      descs[n].ptr       = (data); \
+      descs[n].start     = (address); \
+      descs[n].len       = (size); \
+      descs[n].addrspace = (name); \
+      n++; \
+   } while (0)
+
+   MEMORY(RETRO_MEMDESC_SYSTEM_RAM, BaseRAM, 0xF8 * 8192, second ? 32768 : 8192, "RAM");
+   if (CDRAM)
+      MEMORY(RETRO_MEMDESC_SYSTEM_RAM, CDRAM, 0x80 * 8192, 8 * 8192, "CDRAM");
+   if (SysCardRAM)
+      MEMORY(RETRO_MEMDESC_SYSTEM_RAM, SysCardRAM, 0x68 * 8192, 24 * 8192, "SUPERRAM");
+   if (IsPopulous)
+      MEMORY(RETRO_MEMDESC_SAVE_RAM, PopRAM, 0x40 * 8192, 32768, "CARTRAM");
+   else
+      MEMORY(RETRO_MEMDESC_SAVE_RAM, SaveRAM, 0xF7 * 8192, 2048, "BRAM");
+   MEMORY(RETRO_MEMDESC_VIDEO_RAM, first->GetVRAM(), 0, first->GetVRAMSize() * 2, "VRAM");
+   MEMORY(RETRO_MEMDESC_VIDEO_RAM, first->GetSAT(), 0, 0x100 * 2, "SAT");
+   if (second)
+   {
+      MEMORY(RETRO_MEMDESC_VIDEO_RAM, second->GetVRAM(), 0, second->GetVRAMSize() * 2, "VRAM2");
+      MEMORY(RETRO_MEMDESC_VIDEO_RAM, second->GetSAT(), 0, 0x100 * 2, "SAT2");
+   }
+   MEMORY(RETRO_MEMDESC_VIDEO_RAM, vce->GetColorTable(), 0, 0x200 * 2, "PALETTE");
+   if (adpcm)
+      MEMORY(0, adpcm, 0, 0x10000, "ADPCM");
+#undef MEMORY
+
+   map.descriptors     = descs;
+   map.num_descriptors = n;
+   environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &map);
+}
+
+/* The frontend was given the video memory since the last frame, and may have
+ * written there: the tiles, which are kept decoded, are decoded again. */
+static bool video_memory_given = false;
+
 bool retro_load_game(const struct retro_game_info *info)
 {
    struct retro_input_descriptor desc[] = {
@@ -1468,6 +1521,8 @@ bool retro_load_game(const struct retro_game_info *info)
       PCEINPUT_SetInput(i, "gamepad", &input_buf[i][0]);
 
    pce_led_state[RETRO_LED_POWER] = 1;
+
+   set_memory_maps();
 
    return true;
 }
@@ -1741,6 +1796,14 @@ void retro_run(void)
    static int32_t rects[FB_HEIGHT];
    bool resolution_changed = false;
    rects[0] = ~0;
+
+   if (video_memory_given)
+   {
+      video_memory_given = false;
+      for (unsigned chip = 0; chip < 2; chip++)
+         if (vce->GetVDC(chip))
+            vce->GetVDC(chip)->DecodeVRAM();
+   }
 
    EmulateSpecStruct spec;
 
@@ -2072,6 +2135,12 @@ void *retro_get_memory_data(unsigned type)
       case RETRO_MEMORY_SYSTEM_RAM:
          return BaseRAM;
 
+      case RETRO_MEMORY_VIDEO_RAM:
+         if (!vce)
+            break;
+         video_memory_given = true;
+         return vce->GetVDC(0)->GetVRAM();
+
       default:
          break;
    }
@@ -2091,6 +2160,9 @@ size_t retro_get_memory_size(unsigned type)
 
    case RETRO_MEMORY_SYSTEM_RAM:
       return sizeof(BaseRAM) - 8192;
+
+   case RETRO_MEMORY_VIDEO_RAM:
+      return vce ? vce->GetVDC(0)->GetVRAMSize() * 2 : 0;
 
    default:
       break;
